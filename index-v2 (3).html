@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Para mi chocolatito blanco ✨</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at center, #140b2d 0%, #070312 65%, #020108 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #fff; user-select: none; touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #countdown-ui {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 24px; pointer-events: auto; transition: opacity 1s ease;
+    z-index: 10;
+  }
+  #countdown-ui.hidden { opacity: 0; pointer-events: none; }
+  .subtitle {
+    font-size: 0.95rem; letter-spacing: 2px; text-transform: uppercase;
+    color: #e0b3ff; margin-bottom: 12px; opacity: 0.9;
+  }
+  .title-wait {
+    font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 300;
+    margin-bottom: 30px; color: #fff;
+    text-shadow: 0 0 20px rgba(216, 150, 255, 0.5);
+  }
+  .timer {
+    display: flex; gap: clamp(10px, 3vw, 22px); justify-content: center; flex-wrap: wrap;
+  }
+  .time-box {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 215, 255, 0.2);
+    border-radius: 16px; padding: 14px 18px; min-width: 74px;
+    backdrop-filter: blur(6px);
+  }
+  .time-val {
+    font-size: clamp(1.8rem, 6vw, 3rem); font-weight: 700;
+    color: #ffe29f; font-variant-numeric: tabular-nums;
+  }
+  .time-lbl { font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase; color: #d8c2ff; margin-top: 4px; }
+  .wait-note { margin-top: 32px; font-size: 0.9rem; color: #cbb6e8; max-width: 340px; line-height: 1.5; }
+
+  #universe-ui {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0;
+    transition: opacity 1.2s ease; z-index: 15;
+    display: flex; flex-direction: column; justify-content: space-between;
+    align-items: center; padding: 24px 16px 28px;
+  }
+  #universe-ui.visible { opacity: 1; }
+  .hero-header { text-align: center; pointer-events: none; }
+  .hero-header h1 {
+    font-size: clamp(1.35rem, 4.5vw, 2.3rem); font-weight: 700;
+    background: linear-gradient(90deg, #fff, #ffd6e7, #ffe29f);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 24px rgba(255, 190, 220, 0.35);
+  }
+  .hero-header p { font-size: 0.85rem; color: #d9c4ff; margin-top: 6px; opacity: 0.88; }
+
+  .bottom-controls {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    flex-wrap: wrap; pointer-events: auto;
+  }
+  #letter-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 214, 231, 0.35);
+    color: #ffe8f3; border-radius: 999px; padding: 11px 22px;
+    font-size: 0.9rem; cursor: pointer; letter-spacing: 0.3px;
+    transition: all 0.35s ease; backdrop-filter: blur(6px);
+  }
+  #letter-btn.unlocked {
+    background: linear-gradient(135deg, rgba(255, 120, 175, 0.85), rgba(168, 85, 247, 0.85));
+    border-color: #ffe29f; color: #fff; font-weight: 600;
+    box-shadow: 0 0 24px rgba(255, 130, 190, 0.55);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  #toast-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 2, 12, 0.35);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 55;
+  }
+  #toast-backdrop.show { opacity: 1; pointer-events: auto; }
+
+  #phrase-toast {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.92);
+    background: linear-gradient(165deg, rgba(33, 16, 62, 0.96), rgba(13, 6, 26, 0.97));
+    border: 1px solid rgba(255, 226, 159, 0.55);
+    box-shadow: 0 0 0 1px rgba(255, 179, 217, 0.22) inset, 0 16px 45px rgba(0, 0, 0, 0.72), 0 0 28px rgba(216, 150, 255, 0.22);
+    border-radius: 22px; padding: 22px 24px 20px; width: min(88vw, 330px); text-align: center;
+    opacity: 0; pointer-events: none; transition: all 0.28s ease; z-index: 60;
+  }
+  #phrase-toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+  .toast-badge {
+    font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase;
+    color: #ffb3d9; margin-bottom: 6px;
+  }
+  #phrase-toast .p-title {
+    font-size: 1.32rem; font-weight: 700; color: #ffe29f;
+    text-shadow: 0 0 14px rgba(255, 226, 159, 0.35);
+  }
+  .toast-divider {
+    width: 68px; height: 1px; margin: 11px auto 12px;
+    background: linear-gradient(90deg, transparent, rgba(255, 226, 159, 0.85), transparent);
+  }
+  #phrase-toast .p-sub {
+    font-size: 0.95rem; color: #f7efff; line-height: 1.55; margin-bottom: 12px;
+  }
+  .toast-meta {
+    font-size: 0.74rem; color: #cbb6e8; margin-bottom: 14px;
+  }
+  #close-toast {
+    background: rgba(255, 226, 159, 0.14);
+    border: 1px solid rgba(255, 226, 159, 0.4);
+    color: #ffe8f3; border-radius: 999px; padding: 7px 18px;
+    font-size: 0.82rem; cursor: pointer;
+  }
+  #close-toast:hover { background: rgba(255, 226, 159, 0.26); }
+
+  #letter-modal {
+    position: fixed; inset: 0; background: rgba(5, 2, 15, 0.82);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+    z-index: 70; backdrop-filter: blur(8px);
+  }
+  #letter-modal.open { opacity: 1; pointer-events: auto; }
+  .letter-card {
+    background: linear-gradient(160deg, rgba(32, 15, 60, 0.97), rgba(13, 6, 26, 0.98));
+    border: 1px solid rgba(255, 226, 159, 0.48);
+    box-shadow: 0 0 0 1px rgba(255, 179, 217, 0.2) inset, 0 18px 55px rgba(0, 0, 0, 0.75), 0 0 36px rgba(192, 132, 252, 0.22);
+    border-radius: 26px; max-width: 540px; width: 100%; max-height: 82vh;
+    padding: 28px 26px; overflow-y: auto; touch-action: pan-y;
+    position: relative;
+  }
+  .letter-ornament {
+    text-align: center; font-size: 0.74rem; letter-spacing: 2.5px;
+    color: #ffb3d9; margin-bottom: 6px; text-transform: uppercase;
+  }
+  .letter-card h2 {
+    font-size: 1.25rem; color: #ffe29f; margin-bottom: 10px;
+    text-align: center; letter-spacing: 0.5px;
+  }
+  .letter-divider {
+    width: 120px; height: 1px; margin: 0 auto 18px;
+    background: linear-gradient(90deg, transparent, rgba(255, 226, 159, 0.8), rgba(255, 179, 217, 0.8), transparent);
+  }
+  #letter-text {
+    font-size: 0.98rem; line-height: 1.72; color: #f7eefc;
+    white-space: pre-wrap; user-select: text;
+  }
+  .letter-footer {
+    margin-top: 18px; padding-top: 12px;
+    border-top: 1px dashed rgba(255, 226, 159, 0.25);
+    text-align: center; font-size: 0.8rem; color: #e2caff;
+  }
+  .letter-actions {
+    display: flex; gap: 10px; justify-content: center; margin-top: 16px;
+  }
+  .letter-actions button {
+    background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 226, 159, 0.35);
+    color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 0.85rem; cursor: pointer;
+  }
+  .letter-actions button:hover { background: rgba(255, 255, 255, 0.2); }
+</style>
+</head>
+<body>
+
+<canvas id="universe"></canvas>
+
+<div id="countdown-ui">
+  <div class="subtitle">Solo para ti, mi chocolatito blanco</div>
+  <div class="title-wait">Falta muy poco para tu sorpresa de Año Nuevo</div>
+  <div class="timer">
+    <div class="time-box"><div class="time-val" id="d">00</div><div class="time-lbl">Días</div></div>
+    <div class="time-box"><div class="time-val" id="h">00</div><div class="time-lbl">Horas</div></div>
+    <div class="time-box"><div class="time-val" id="m">00</div><div class="time-lbl">Min</div></div>
+    <div class="time-box"><div class="time-val" id="s">00</div><div class="time-lbl">Seg</div></div>
+  </div>
+  <div class="wait-note">Cuando el reloj llegue a cero, este universo se abrirá para ti ✨</div>
+</div>
+
+<div id="universe-ui">
+  <div class="hero-header">
+    <h1>¡Feliz Año Nuevo, mi chocolatito blanco!</h1>
+    <p>Desliza para girar nuestro universo y toca las estrellas</p>
+  </div>
+  <div class="bottom-controls">
+    <button id="letter-btn">Descubre 3 estrellas para abrir tu carta (0/3)</button>
+  </div>
+</div>
+
+<div id="toast-backdrop"></div>
+<div id="phrase-toast">
+  <div class="toast-badge">✦ Estrella iluminada ✦</div>
+  <div class="p-title" id="toast-title"></div>
+  <div class="toast-divider"></div>
+  <div class="p-sub" id="toast-sub"></div>
+  <div class="toast-meta" id="toast-meta"></div>
+  <button id="close-toast">Cerrar</button>
+</div>
+
+<div id="letter-modal">
+  <div class="letter-card">
+    <div class="letter-ornament">✦ Año Nuevo 2027 ✦</div>
+    <h2>Para ti, mi vida ✨</h2>
+    <div class="letter-divider"></div>
+    <div id="letter-text"></div>
+    <div class="letter-footer">Hecho con todo el cariño de Jesús · Universo de chocolatito blanco</div>
+    <div class="letter-actions">
+      <button id="replay-letter">Volver a leer</button>
+      <button id="close-letter">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TARGET_DATE = new Date('2027-01-01T00:00:00').getTime();
+
+const PHRASES = [
+  { text: "te quiero", msg: "Te quiero en los días tranquilos, en los caóticos y en cada segundo que compartimos." },
+  { text: "te amo", msg: "Te amo con una calma enorme y con unas ganas infinitas de seguir a tu lado." },
+  { text: "te necesito", msg: "Tu presencia acomoda mi cabeza y me devuelve la paz cuando más la busco." },
+  { text: "me enamoras", msg: "Incluso cuando ya creo que no puedo quererte más, haces algo y me vuelves a enamorar." },
+  { text: "te adoro", msg: "Adoro tu forma de ser, tu ternura y cómo haces especial lo más simple." },
+  { text: "me encantas", msg: "Me encanta tu risa, tus gestos y la energía bonita que traes contigo." },
+  { text: "me iluminas", msg: "Si el día se nubla, tú eres la luz que me recuerda por qué vale la pena." },
+  { text: "mi oxígeno", msg: "Eres ese respiro que me salva cuando todo pesa demasiado." },
+  { text: "mi dulce favorito", msg: "Ningún postre se compara con lo dulce que eres, mi chocolatito blanco." },
+  { text: "mi reina", msg: "Siempre tendrás un lugar principal en mi mundo y en mis planes." },
+  { text: "mi princesa", msg: "Te cuidaré y te presumiré en silencio o a gritos cada vez que pueda." },
+  { text: "mi cielo", msg: "Mirarte es como mirar un cielo despejado después de una tormenta." },
+  { text: "mi novia", msg: "Qué orgullo decir que eres mi novia y caminar esta etapa de la mano." },
+  { text: "mi terroncito de azúcar", msg: "Chiquita, tierna y capaz de endulzarme cualquier madrugada." },
+  { text: "mi motivación", msg: "Pensar en nuestro futuro me da fuerza para esforzarme un poco más cada día." },
+  { text: "mi sueño en vida", msg: "Tenerte aquí ya se siente como el mejor sueño que pude cumplir." },
+  { text: "mujer de mis delirios", msg: "Me tienes pensando en ti a horas que ni yo me explico, jsjsj." },
+  { text: "mi jefa", msg: "La que manda en mi corazón con toda justicia y dulzura." },
+  { text: "mi diosa", msg: "Te admiro profundamente por todo lo que eres y lo que logras." },
+  { text: "mi universo", msg: "Si este código es un universo, es solo porque tú eres el centro." },
+  { text: "mi tesoro", msg: "Entre todo lo que he vivido, cuidarte a ti es lo más valioso." },
+  { text: "mi niña", msg: "Siempre voy a querer proteger esa parte bonita y sincera que tienes." },
+  { text: "mi vida", msg: "Contigo aprendí que el Año Nuevo no es solo una fecha, eres tú." },
+  { text: "mi futura esposa", msg: "Ojalá la vida nos regale muchos capítulos más hasta llegar ahí." },
+  { text: "qué más puedo decir jsjsj", msg: "Se me acaban las palabras, pero nunca las ganas de elegirte." }
+];
+
+const LETTER_CONTENT = `Mi amor,
+
+Este año no solo se va un calendario: también se cierra una etapa enorme para los dos. Recién salimos del colegio y, al mirar atrás, me siento muy orgulloso de lo que crecimos, de lo que aguantamos y de cómo logramos llegar hasta aquí juntos.
+
+Al pensar en el Año Nuevo, no solo te deseo un buen comienzo: te deseo muchos Años Nuevos más a mi lado. Quiero que sigamos construyendo recuerdos, descubriendo quiénes somos en esta nueva etapa, cumpliendo metas y apoyándonos en cada decisión que toque tomar. Ojalá que lo que viene nos traiga salud, tranquilidad, oportunidades y muchísimos motivos para celebrar.
+
+Pase lo que pase en este nuevo camino, aquí tienes mi apoyo, mi cariño y un lugar seguro. Feliz Año Nuevo, mi vida.
+
+¿Me das el privilegio de seguir escribiendo nuestra historia un año más contigo? 🙃
+
+Con todo mi amor,
+Jesús`;
+
+const canvas = document.getElementById('universe');
+const ctx = canvas.getContext('2d');
+let W, H, DPR;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const bgStars = Array.from({ length: 130 }, () => ({
+  x: Math.random(), y: Math.random(),
+  r: Math.random() * 1.4 + 0.3,
+  a: Math.random(), s: Math.random() * 0.02 + 0.005
+}));
+
+const nodes = PHRASES.map((item, i) => {
+  const y = 1 - (i / (PHRASES.length - 1)) * 2;
+  const radius = Math.sqrt(1 - y * y);
+  const theta = 2.399963229728653 * i;
+  return {
+    text: item.text,
+    msg: item.msg,
+    x: Math.cos(theta) * radius,
+    y,
+    z: Math.sin(theta) * radius,
+    sx: 0, sy: 0, scale: 1,
+    discovered: false
+  };
+});
+
+let mode = 'countdown';
+let rotX = 0.2, rotY = 0;
+let velX = 0, velY = 0.003;
+let dragging = false, lastX = 0, lastY = 0, movedDist = 0;
+let discoveredCount = 0;
+
+let particles = [];
+function spawnSupernova() {
+  particles = Array.from({ length: 90 }, () => {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = Math.random() * 7 + 2;
+    return {
+      x: W / 2, y: H / 2,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      life: 1, r: Math.random() * 2.5 + 1,
+      c: Math.random() > 0.5 ? '#ffe29f' : '#ffb3d9'
+    };
+  });
+}
+
+const countdownUI = document.getElementById('countdown-ui');
+const universeUI = document.getElementById('universe-ui');
+const letterBtn = document.getElementById('letter-btn');
+const toastBackdrop = document.getElementById('toast-backdrop');
+const toast = document.getElementById('phrase-toast');
+const toastTitle = document.getElementById('toast-title');
+const toastSub = document.getElementById('toast-sub');
+const toastMeta = document.getElementById('toast-meta');
+const letterModal = document.getElementById('letter-modal');
+const letterTextEl = document.getElementById('letter-text');
+
+function startSurprise() {
+  if (mode !== 'countdown') return;
+  mode = 'explode';
+  spawnSupernova();
+  countdownUI.classList.add('hidden');
+  setTimeout(() => {
+    mode = 'universe';
+    universeUI.classList.add('visible');
+  }, 900);
+}
+
+function updateClock() {
+  const now = Date.now();
+  const diff = TARGET_DATE - now;
+  if (diff <= 0) {
+    document.getElementById('d').textContent = '00';
+    document.getElementById('h').textContent = '00';
+    document.getElementById('m').textContent = '00';
+    document.getElementById('s').textContent = '00';
+    startSurprise();
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('d').textContent = String(d).padStart(2, '0');
+  document.getElementById('h').textContent = String(h).padStart(2, '0');
+  document.getElementById('m').textContent = String(m).padStart(2, '0');
+  document.getElementById('s').textContent = String(s).padStart(2, '0');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function closeToast() {
+  toast.classList.remove('show');
+  toastBackdrop.classList.remove('show');
+}
+
+function showPhrase(node) {
+  if (!node.discovered) {
+    node.discovered = true;
+    discoveredCount++;
+    if (discoveredCount >= 3) {
+      letterBtn.textContent = "Leer tu carta ✨";
+      letterBtn.classList.add('unlocked');
+    } else {
+      letterBtn.textContent = `Descubre 3 estrellas para abrir tu carta (${discoveredCount}/3)`;
+    }
+  }
+  toastTitle.textContent = node.text;
+  toastSub.textContent = node.msg;
+  toastMeta.textContent = `Estrellas descubiertas: ${discoveredCount} / ${PHRASES.length}`;
+  toast.classList.add('show');
+  toastBackdrop.classList.add('show');
+}
+
+document.getElementById('close-toast').addEventListener('click', closeToast);
+toastBackdrop.addEventListener('click', closeToast);
+
+function pointerDown(x, y) {
+  if (mode !== 'universe' || letterModal.classList.contains('open') || toast.classList.contains('show')) return;
+  dragging = true; lastX = x; lastY = y; movedDist = 0;
+}
+function pointerMove(x, y) {
+  if (!dragging) return;
+  const dx = x - lastX, dy = y - lastY;
+  movedDist += Math.hypot(dx, dy);
+  velY = dx * 0.005; velX = dy * 0.005;
+  rotY += velY; rotX += velX;
+  lastX = x; lastY = y;
+}
+function pointerUp(x, y) {
+  if (!dragging) return;
+  dragging = false;
+  if (movedDist < 10) {
+    let best = null, minDist = 60;
+    for (const n of nodes) {
+      const dist = Math.hypot(n.sx - x, n.sy - 8 * n.scale - y);
+      if (dist < minDist) { minDist = dist; best = n; }
+    }
+    if (best) showPhrase(best);
+  }
+}
+
+canvas.addEventListener('mousedown', e => pointerDown(e.clientX, e.clientY));
+window.addEventListener('mousemove', e => pointerMove(e.clientX, e.clientY));
+window.addEventListener('mouseup', e => pointerUp(e.clientX, e.clientY));
+canvas.addEventListener('touchstart', e => pointerDown(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+window.addEventListener('touchmove', e => pointerMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+window.addEventListener('touchend', e => {
+  const t = e.changedTouches[0];
+  pointerUp(t.clientX, t.clientY);
+});
+
+let typeTimer;
+function openLetter() {
+  closeToast();
+  letterModal.classList.add('open');
+  clearInterval(typeTimer);
+  letterTextEl.textContent = '';
+  let i = 0;
+  typeTimer = setInterval(() => {
+    letterTextEl.textContent += LETTER_CONTENT[i] || '';
+    i++;
+    if (i >= LETTER_CONTENT.length) clearInterval(typeTimer);
+  }, 22);
+}
+
+letterBtn.addEventListener('click', openLetter);
+document.getElementById('replay-letter').addEventListener('click', openLetter);
+document.getElementById('close-letter').addEventListener('click', () => {
+  clearInterval(typeTimer);
+  letterModal.classList.remove('open');
+});
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  for (const st of bgStars) {
+    st.a += st.s;
+    const alpha = 0.25 + 0.55 * Math.abs(Math.sin(st.a));
+    ctx.fillStyle = `rgba(255, 245, 255, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (mode === 'explode' || particles.length > 0) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      p.vx *= 0.96; p.vy *= 0.96;
+      p.life -= 0.015;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (mode === 'universe') {
+    if (!dragging) {
+      rotY += velY; rotX += velX;
+      velY = velY * 0.985 + 0.0022 * 0.015;
+      velX *= 0.95;
+    }
+
+    const R = Math.min(W, H) * 0.34;
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+    const projected = nodes.map(n => {
+      const x1 = n.x * cosY - n.z * sinY;
+      const z1 = n.z * cosY + n.x * sinY;
+      const y2 = n.y * cosX - z1 * sinX;
+      const z2 = z1 * cosX + n.y * sinX;
+      const perspective = 2.6 / (2.6 - z2);
+      n.sx = W / 2 + x1 * R * perspective;
+      n.sy = H / 2 + y2 * R * perspective;
+      n.scale = perspective;
+      return { n, z2 };
+    }).sort((a, b) => a.z2 - b.z2);
+
+    ctx.strokeStyle = 'rgba(216, 175, 255, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < projected.length; i++) {
+      for (let j = i + 1; j < projected.length; j++) {
+        const a = projected[i].n, b = projected[j].n;
+        const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        if (d < 0.72) {
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+        }
+      }
+    }
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const { n } of projected) {
+      const alpha = Math.max(0.2, Math.min(1, (n.scale - 0.55) * 1.15));
+      ctx.globalAlpha = alpha;
+      const dotR = (n.discovered ? 4.2 : 2.8) * n.scale;
+      ctx.fillStyle = n.discovered ? '#ffe29f' : '#ffb3d9';
+      ctx.beginPath();
+      ctx.arc(n.sx, n.sy, dotR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = `${n.discovered ? '600' : '400'} ${Math.round(11.5 * n.scale)}px system-ui, sans-serif`;
+      ctx.fillStyle = n.discovered ? '#ffe29f' : '#f7eefc';
+      ctx.fillText(n.text, n.sx, n.sy - 11 * n.scale);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
